@@ -96,6 +96,11 @@ function parsePreventiveValue(value, type) {
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 9999999 ? parsed : null;
 }
 
+function formatKilometerInput(value) {
+  const digits = value.replace(/\D/g, "").slice(0, 7);
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
 function isAvailableEmpty(trailer) {
   return trailer.loadStatus === "Vazia" && trailer.situation === "Liberada";
 }
@@ -311,6 +316,30 @@ function Modal({ dialog, form, setForm, onClose, onSubmit, busy }) {
     setForm(current => ({ ...current, [key]: value }));
   }
 
+  function updatePreventiveValue(event) {
+    if (form.preventiveType !== "KM") {
+      update("preventiveValue", event.target.value);
+      return;
+    }
+
+    const input = event.currentTarget;
+    const selectionStart = input.selectionStart ?? input.value.length;
+    const digitsBeforeCursor = input.value.slice(0, selectionStart).replace(/\D/g, "").length;
+    const formatted = formatKilometerInput(input.value);
+    update("preventiveValue", formatted);
+
+    requestAnimationFrame(() => {
+      let cursor = 0;
+      let digitsFound = 0;
+      while (cursor < formatted.length && digitsFound < digitsBeforeCursor) {
+        if (/\d/.test(formatted[cursor])) digitsFound++;
+        cursor++;
+      }
+      if (formatted[cursor] === ".") cursor++;
+      input.setSelectionRange(cursor, cursor);
+    });
+  }
+
   return (
     <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}>
       <section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -349,7 +378,7 @@ function Modal({ dialog, form, setForm, onClose, onSubmit, busy }) {
           </>}
           {isPreventiveAction && <>
             <div className="field"><label htmlFor="preventive-type">Tipo de vencimento</label><select id="preventive-type" value={form.preventiveType} onChange={event => update("preventiveType", event.target.value)}><option value="KM">KM ultrapassado</option><option value="DIAS">Dias vencidos</option></select></div>
-            <div className="field"><label htmlFor="preventive-value">{form.preventiveType === "KM" ? "KM ultrapassado" : "Dias vencidos"} <span>*</span></label><input id="preventive-value" type={form.preventiveType === "KM" ? "text" : "number"} inputMode={form.preventiveType === "KM" ? "decimal" : "numeric"} min={form.preventiveType === "DIAS" ? "1" : undefined} max={form.preventiveType === "DIAS" ? "9999999" : undefined} maxLength={form.preventiveType === "KM" ? 11 : undefined} autoFocus required value={form.preventiveValue} placeholder={form.preventiveType === "KM" ? "Ex.: 7.356" : "Ex.: 7"} onChange={event => update("preventiveValue", event.target.value)} /></div>
+            <div className="field"><label htmlFor="preventive-value">{form.preventiveType === "KM" ? "KM ultrapassado" : "Dias vencidos"} <span>*</span></label><input id="preventive-value" type={form.preventiveType === "KM" ? "text" : "number"} inputMode={form.preventiveType === "KM" ? "decimal" : "numeric"} min={form.preventiveType === "DIAS" ? "1" : undefined} max={form.preventiveType === "DIAS" ? "9999999" : undefined} maxLength={form.preventiveType === "KM" ? 11 : undefined} autoFocus required value={form.preventiveValue} placeholder={form.preventiveType === "KM" ? "Ex.: 7.356" : "Ex.: 7"} onChange={updatePreventiveValue} /></div>
           </>}
           <footer className="modal-actions">
             <button className="button button-muted" type="button" onClick={onClose}>Cancelar</button>

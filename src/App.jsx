@@ -88,6 +88,14 @@ function formatPreventive(trailer) {
     : `${value} km ultrapassados`;
 }
 
+function parsePreventiveValue(value, type) {
+  const normalized = type === "KM" ? value.replace(/[.,\s]/g, "") : value;
+  if (!/^\d+$/.test(normalized)) return null;
+
+  const parsed = Number(normalized);
+  return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 9999999 ? parsed : null;
+}
+
 function isAvailableEmpty(trailer) {
   return trailer.loadStatus === "Vazia" && trailer.situation === "Liberada";
 }
@@ -341,7 +349,7 @@ function Modal({ dialog, form, setForm, onClose, onSubmit, busy }) {
           </>}
           {isPreventiveAction && <>
             <div className="field"><label htmlFor="preventive-type">Tipo de vencimento</label><select id="preventive-type" value={form.preventiveType} onChange={event => update("preventiveType", event.target.value)}><option value="KM">KM ultrapassado</option><option value="DIAS">Dias vencidos</option></select></div>
-            <div className="field"><label htmlFor="preventive-value">{form.preventiveType === "KM" ? "KM ultrapassado" : "Dias vencidos"} <span>*</span></label><input id="preventive-value" type="number" min="1" max="9999999" autoFocus required value={form.preventiveValue} placeholder={form.preventiveType === "KM" ? "Ex.: 250" : "Ex.: 7"} onChange={event => update("preventiveValue", event.target.value)} /></div>
+            <div className="field"><label htmlFor="preventive-value">{form.preventiveType === "KM" ? "KM ultrapassado" : "Dias vencidos"} <span>*</span></label><input id="preventive-value" type={form.preventiveType === "KM" ? "text" : "number"} inputMode={form.preventiveType === "KM" ? "decimal" : "numeric"} min={form.preventiveType === "DIAS" ? "1" : undefined} max={form.preventiveType === "DIAS" ? "9999999" : undefined} maxLength={form.preventiveType === "KM" ? 11 : undefined} autoFocus required value={form.preventiveValue} placeholder={form.preventiveType === "KM" ? "Ex.: 7.356" : "Ex.: 7"} onChange={event => update("preventiveValue", event.target.value)} /></div>
           </>}
           <footer className="modal-actions">
             <button className="button button-muted" type="button" onClick={onClose}>Cancelar</button>
@@ -667,6 +675,14 @@ export default function App() {
 
   async function submitDialog() {
     if (!dialog) return;
+    const preventiveValue = dialog.type === "preventive"
+      ? parsePreventiveValue(form.preventiveValue, form.preventiveType)
+      : null;
+    if (dialog.type === "preventive" && preventiveValue === null) {
+      setError("Informe um valor inteiro entre 1 e 9.999.999. Para KM, ponto e vírgula são aceitos como separadores de milhar.");
+      return;
+    }
+
     setBusy(true);
     setError("");
     try {
@@ -690,7 +706,6 @@ export default function App() {
         });
         setNotice(`Dados de ${dialog.trailer.plate} atualizados.`);
       } else if (dialog.type === "preventive") {
-        const preventiveValue = Number(form.preventiveValue);
         await request(`/api/trailers/${dialog.trailer.id}`, {
           method: "PATCH",
           body: JSON.stringify({

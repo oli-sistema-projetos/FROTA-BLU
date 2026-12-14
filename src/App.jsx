@@ -118,11 +118,11 @@ function createSummaryMessage(trailers, counts, dateLabel) {
     `🔵 Carregadas: ${counts.loaded}`,
     `🟢 Vazias: ${counts.empty}`,
     `🔴 Bloqueadas: ${counts.blocked}`,
-    `🟠 Preventivas: ${preventiveTrailers.length}`,
+    `🟠 Carretas com preventivas vencidas e desvios: ${preventiveTrailers.length}`,
   ];
 
   if (preventiveTrailers.length) {
-    lines.push("", "⚠️ *Carretas em preventiva:*");
+    lines.push("", "⚠️ *Carretas com preventivas vencidas e desvios:*");
     preventiveTrailers.forEach(trailer => {
       lines.push(`• ${trailer.plate} — ${formatTrailerLocation(trailer)} — ${formatPreventive(trailer)}`);
     });
@@ -220,7 +220,7 @@ function createSummaryImage(trailers, counts, dateLabel) {
   const preventiveSectionY = 376 + blockedDisplayRows * 54;
   context.fillStyle = "#925412";
   context.font = "700 19px Segoe UI, Arial, sans-serif";
-  draw("Carretas em preventiva", 60, preventiveSectionY);
+  draw("Carretas com preventivas vencidas e desvios", 60, preventiveSectionY);
   const preventiveRowList = preventiveRows.length ? preventiveRows : [null];
   preventiveRowList.forEach((trailer, index) => {
     const y = preventiveSectionY + 22 + index * 54;
@@ -229,7 +229,7 @@ function createSummaryImage(trailers, counts, dateLabel) {
       context.fillRect(60, y, 960, 46);
       context.fillStyle = "#748397";
       context.font = "500 15px Segoe UI, Arial, sans-serif";
-      draw("Nenhuma carreta em preventiva.", 78, y + 29);
+      draw("Nenhuma carreta com preventiva vencida ou desvio.", 78, y + 29);
       return;
     }
     context.fillStyle = "#fff4df";
@@ -1024,12 +1024,12 @@ export default function App() {
         </article>)}
       </section>}
 
-      {dayTrailers.some(item => item.preventiveActive) && <section className="preventives" aria-label="Carretas em preventiva" aria-live="polite">
+      {dayTrailers.some(item => item.preventiveActive) && <section className="preventives" aria-label="Carretas com preventivas vencidas e desvios" aria-live="polite">
         {dayTrailers.filter(item => item.preventiveActive).map(trailer => <article className="preventive" key={trailer.id}>
           <div className="preventive-main">
             <span className="preventive-symbol">⚠</span>
             <div>
-              <p className="preventive-title">Preventiva</p>
+              <p className="preventive-title">Preventiva vencida / desvio</p>
               <div className="preventive-copy"><strong>{trailer.plate}</strong><span> · {trailer.location === "Doca" ? `Doca ${trailer.dockNumber}` : "Pátio"} · {(trailer.preventiveValue || trailer.preventiveKm || 0)} {(trailer.preventiveType === "DIAS") ? "dias vencidos" : "km ultrapassados"}</span></div>
             </div>
           </div>
